@@ -2,7 +2,7 @@
 Estimates working time and contribution per person from an Overleaf project's history.
 
 Run:  pip install requests
-      python overleaf_tid.py
+      python overleaf_time.py
 
 Fill in PROJECT_ID and SESSION_COOKIE below (NEVER share the cookie with anyone,
 it gives full access to your account. Log out of Overleaf afterwards so it stops being valid).
@@ -35,9 +35,9 @@ proj = f"{BASE}/project/{PROJECT_ID}"
 
 def name_of(u):
     if not u:
-        return "Okänd"
+        return "Unknown"
     n = f"{u.get('first_name', '')} {u.get('last_name', '')}".strip()
-    return n or u.get("email") or u.get("id", "Okänd")
+    return n or u.get("email") or u.get("id", "Unknown")
 
 
 # 1. Fetch all updates (the history is paginated)
@@ -56,11 +56,11 @@ while True:
     time.sleep(0.3)
 
 json.dump(updates, open(OUT / "updates_raw.json", "w", encoding="utf-8"), indent=2)
-print(f"Hämtade {len(updates)} uppdateringar.")
+print(f"Fetched {len(updates)} updates.")
 if updates:
     first = min(u["meta"]["start_ts"] for u in updates) / 1000
-    print("Äldsta ändring:", datetime.fromtimestamp(first))
-    print("(Om detta bara är ~24 h bakåt har projektägaren gratiskonto -> historiken är avklippt.)\n")
+    print("Oldest change:", datetime.fromtimestamp(first))
+    print("(If this is only ~24 h ago, the project owner has a free account -> the history is truncated.)\n")
 
 # 2. Time: group each person's edits into sessions
 intervals = defaultdict(list)
@@ -97,7 +97,7 @@ if FETCH_DIFFS:
                 continue
             for chunk in r.json().get("diff", []):
                 meta = chunk.get("meta", {})
-                who = [name_of(x) for x in meta.get("users", [])] or ["Okänd"]
+                who = [name_of(x) for x in meta.get("users", [])] or ["Unknown"]
                 if "i" in chunk:
                     for w in who:
                         added[w] += len(chunk["i"])
@@ -109,25 +109,25 @@ if FETCH_DIFFS:
                     for w in who:
                         removed[w] += len(chunk["d"])
             time.sleep(0.2)
-        print(f"\rDiffar: {i + 1}/{len(updates)}", end="")
+        print(f"\rDiffs: {i + 1}/{len(updates)}", end="")
     print("\n")
 
 # 4. Results
 people = sorted(time_min, key=time_min.get, reverse=True)
-with open(OUT / "sammanfattning.csv", "w", newline="", encoding="utf-8") as f:
+with open(OUT / "summary.csv", "w", newline="", encoding="utf-8") as f:
     w = csv.writer(f)
-    w.writerow(["Person", "Uppskattad tid (h)", "Sessioner", "Tecken tillagda", "Tecken borttagna"])
-    print(f"{'Person':25} {'Tid (h)':>8} {'Sess.':>6} {'+tecken':>9} {'-tecken':>9}")
+    w.writerow(["Person", "Estimated time (h)", "Sessions", "Characters added", "Characters removed"])
+    print(f"{'Person':25} {'Time (h)':>8} {'Sess.':>6} {'+chars':>9} {'-chars':>9}")
     for p in people:
         row = [p, round(time_min[p] / 60, 1), sessions[p], added[p], removed[p]]
         w.writerow(row)
         print(f"{p:25} {row[1]:>8} {row[2]:>6} {row[3]:>9} {row[4]:>9}")
 
 if pastes:
-    with open(OUT / "stora_inklistringar.csv", "w", newline="", encoding="utf-8") as f:
+    with open(OUT / "large_pastes.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["Tid", "Person", "Fil", "Tecken", "Början av texten"])
+        w.writerow(["Time", "Person", "File", "Characters", "Start of text"])
         w.writerows(sorted(pastes))
-    print(f"\n{len(pastes)} stora inklistringar (>= {BIG_PASTE} tecken) -> output/stora_inklistringar.csv")
+    print(f"\n{len(pastes)} large pastes (>= {BIG_PASTE} characters) -> output/large_pastes.csv")
 
-print("\nKlart: output/sammanfattning.csv, output/updates_raw.json")
+print("\nDone: output/summary.csv, output/updates_raw.json")

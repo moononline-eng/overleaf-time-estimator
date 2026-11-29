@@ -2,7 +2,7 @@
 
 Estimates how much time each collaborator spent on an Overleaf project, and how much text each person contributed, based on the project's edit history.
 
-- `overleaf_tid.py` fetches the history and computes the estimates.
+- `overleaf_time.py` fetches the history and computes the estimates.
 - `overleaf_plot.py` turns the results into charts.
 
 ## Requirements
@@ -18,7 +18,7 @@ pip install requests matplotlib
 
 ## Setup
 
-Open `overleaf_tid.py` and fill in:
+Open `overleaf_time.py` and fill in:
 
 | Setting | Where to find it |
 |---|---|
@@ -40,7 +40,7 @@ Optional tuning:
 ## Usage
 
 ```bash
-python overleaf_tid.py   # fetch history and compute estimates
+python overleaf_time.py   # fetch history and compute estimates
 python overleaf_plot.py  # draw charts from the results
 ```
 
@@ -48,10 +48,10 @@ All results are written to the `output/` folder next to the scripts:
 
 | File | Contents |
 |---|---|
-| `sammanfattning.csv` | Per person: estimated time (h), number of sessions, characters added and removed |
+| `summary.csv` | Per person: estimated time (h), number of sessions, characters added and removed |
 | `updates_raw.json` | The raw history fetched from Overleaf |
-| `stora_inklistringar.csv` | Large pastes: time, person, file, length and the start of the text (only created if there are any) |
-| `overleaf_tid.png` | Charts: hours per person, characters added, cumulative time, and a timeline of work sessions |
+| `large_pastes.csv` | Large pastes: time, person, file, length and the start of the text (only created if there are any) |
+| `overleaf_time.png` | Charts: hours per person, characters added, cumulative time, and a timeline of work sessions |
 
 `output/` contains your collaborators' names and activity, so keep it out of version control.
 

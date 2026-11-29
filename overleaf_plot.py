@@ -1,9 +1,9 @@
 """
-Plots the results from overleaf_tid.py.
+Plots the results from overleaf_time.py.
 Run in the same folder (with the venv activated):
     pip install matplotlib
     python overleaf_plot.py
-Reads output/sammanfattning.csv + output/updates_raw.json, saves output/overleaf_tid.png
+Reads output/summary.csv + output/updates_raw.json, saves output/overleaf_time.png
 """
 import csv
 import json
@@ -14,22 +14,22 @@ from pathlib import Path
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 
-GAP_MIN = 20   # same as in overleaf_tid.py
+GAP_MIN = 20   # same as in overleaf_time.py
 PAD_MIN = 5
-OUT = Path(__file__).parent / "output"  # same folder overleaf_tid.py writes to
+OUT = Path(__file__).parent / "output"  # same folder overleaf_time.py writes to
 
 # --- Summary ---
-rows = list(csv.DictReader(open(OUT / "sammanfattning.csv", encoding="utf-8")))
+rows = list(csv.DictReader(open(OUT / "summary.csv", encoding="utf-8")))
 people = [r["Person"] for r in rows]
-hours = [float(r["Uppskattad tid (h)"]) for r in rows]
-chars = [int(r["Tecken tillagda"]) for r in rows]
+hours = [float(r["Estimated time (h)"]) for r in rows]
+chars = [int(r["Characters added"]) for r in rows]
 
 # --- Sessions from the raw data ---
 updates = json.load(open(OUT / "updates_raw.json", encoding="utf-8"))
 ivs = defaultdict(list)
 for u in updates:
     for usr in u["meta"].get("users", []) or [None]:
-        n = "Okänd" if not usr else (
+        n = "Unknown" if not usr else (
             f"{usr.get('first_name', '')} {usr.get('last_name', '')}".strip()
             or usr.get("email") or usr.get("id"))
         ivs[n].append((u["meta"]["start_ts"], u["meta"]["end_ts"]))
@@ -54,7 +54,7 @@ gs = fig.add_gridspec(3, 2)
 ax = fig.add_subplot(gs[0, 0])
 ax.barh(people, hours, color=[colors[p] for p in people])
 ax.invert_yaxis()
-ax.set_title("Uppskattad aktiv tid i Overleaf (h)")
+ax.set_title("Estimated active time in Overleaf (h)")
 for i, h in enumerate(hours):
     ax.text(h, i, f" {h}", va="center")
 
@@ -62,7 +62,7 @@ for i, h in enumerate(hours):
 ax = fig.add_subplot(gs[0, 1])
 ax.barh(people, chars, color=[colors[p] for p in people])
 ax.invert_yaxis()
-ax.set_title("Tecken tillagda")
+ax.set_title("Characters added")
 for i, c in enumerate(chars):
     ax.text(c, i, f" {c}", va="center")
 
@@ -76,7 +76,7 @@ for p in people:
     if t:
         ax.step([x for x, _ in t], [y for _, y in t], where="post",
                 label=p, color=colors[p], lw=2)
-ax.set_title("Ackumulerad tid över projektet (h)")
+ax.set_title("Cumulative time over the project (h)")
 ax.legend()
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
 ax.grid(alpha=0.3)
@@ -92,9 +92,9 @@ ax.set_yticks(range(len(people)), people)
 ax.invert_yaxis()
 ax.xaxis_date()
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b %H:%M"))
-ax.set_title("Arbetssessioner (varje stapel = ett pass)")
+ax.set_title("Work sessions (each bar = one session)")
 ax.grid(axis="x", alpha=0.3)
 
-fig.savefig(OUT / "overleaf_tid.png", dpi=150)
-print("Sparade output/overleaf_tid.png")
+fig.savefig(OUT / "overleaf_time.png", dpi=150)
+print("Saved output/overleaf_time.png")
 plt.show()
